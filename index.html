@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Country Sort! 🌍 | Globe Trivia Arena</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@400;600;700;800;900&display=swap"
+        rel="stylesheet" />
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        bangers: ['Bangers', 'cursive'],
+                        nunito: ['Nunito', 'sans-serif'],
+                    },
+                    colors: {
+                        dark: { 950: '#05080f', 900: '#0d1117', 800: '#111827', 700: '#1f2937', 600: '#374151' }
+                    },
+                    keyframes: {
+                        popIn: { '0%': { transform: 'scale(.7)' }, '60%': { transform: 'scale(1.18)' }, '100%': { transform: 'scale(1)' } },
+                        shake: { '0%,100%': { transform: 'translateX(0)' }, '20%': { transform: 'translateX(-10px) rotate(-3deg)' }, '40%': { transform: 'translateX(10px) rotate(3deg)' }, '60%': { transform: 'translateX(-6px)' }, '80%': { transform: 'translateX(6px)' } },
+                        floatUp: { '0%': { opacity: '1', transform: 'translateY(0) scale(1)' }, '100%': { opacity: '0', transform: 'translateY(-90px) scale(1.35)' } },
+                        bounceSlow: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-14px)' } },
+                        pulse2: { '0%,100%': { opacity: '1' }, '50%': { opacity: '.5' } },
+                        slideIn: { '0%': { opacity: '0', transform: 'translateY(30px) scale(.95)' }, '100%': { opacity: '1', transform: 'translateY(0) scale(1)' } },
+                    },
+                    animation: {
+                        popIn: 'popIn .35s ease',
+                        shake: 'shake .42s ease',
+                        floatUp: 'floatUp .9s ease forwards',
+                        bounceSlow: 'bounceSlow 1.2s ease-in-out infinite',
+                        pulse2: 'pulse2 .85s ease infinite',
+                        slideIn: 'slideIn .5s cubic-bezier(.22,1,.36,1)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+        }
+
+        .font-bangers {
+            font-family: 'Bangers', cursive;
+        }
+
+        .zone-glow {
+            box-shadow: 0 0 0 0 transparent;
+            transition: box-shadow .25s, border-color .25s, background .25s, transform .15s;
+        }
+
+        .zone-glow.drag-over {
+            transform: scale(1.025);
+        }
+
+        .icard {
+            touch-action: none;
+            user-select: none;
+        }
+
+        .icard:not(.correct):hover {
+            transform: scale(1.07) rotate(-1.5deg);
+        }
+
+        #home-items::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        #home-items::-webkit-scrollbar-thumb {
+            background: #374151;
+            border-radius: 4px;
+        }
+
+        .grad-title {
+            background: linear-gradient(135deg, #34d399, #60a5fa 40%, #f472b6 70%, #fbbf24);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .ftext {
+            position: fixed;
+            font-family: 'Bangers', cursive;
+            font-size: 1.75rem;
+            letter-spacing: 1px;
+            pointer-events: none;
+            animation: floatUp .9s ease forwards;
+            z-index: 999;
+            text-shadow: 0 2px 10px #00000099;
+        }
+    </style>
+</head>
+
+<body class="bg-dark-950 text-gray-100 min-h-screen overflow-x-hidden">
+
+    <!-- ── CONFETTI ─────────────────────────── -->
+    <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-[900]"></canvas>
+
+    <!-- ── END SCREEN ──────────────────────── -->
+    <div id="end" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md z-[1000] items-center justify-center">
+        <div
+            class="bg-gradient-to-b from-dark-800 to-dark-900 border border-dark-700 rounded-[2rem] p-10 text-center max-w-md w-[92%] animate-slideIn shadow-2xl">
+            <span class="text-7xl block mb-3 animate-bounceSlow" id="e-trophy">🏆</span>
+            <h2 class="font-bangers text-4xl tracking-widest mb-1" id="e-title">AMAZING!</h2>
+            <div class="text-6xl font-black text-amber-400 my-3 leading-none" id="e-score">0</div>
+            <p class="text-gray-500 text-sm mb-2" id="e-grade">Points Scored</p>
+            <div id="e-new-rec"
+                class="hidden bg-gradient-to-r from-green-600 to-teal-500 text-white font-bangers tracking-widest text-base px-5 py-1 rounded-full w-fit mx-auto mb-4 animate-pulse2">
+                🌟 NEW HIGH SCORE!
+            </div>
+            <p class="text-sm text-gray-600 mb-5">All-time High Score: <span id="e-hs"
+                    class="text-amber-400 font-black">0</span></p>
+            <div class="grid grid-cols-2 gap-3 mb-6">
+                <div class="bg-dark-950 rounded-2xl py-4">
+                    <div class="text-2xl font-black text-emerald-400" id="e-correct">0</div>
+                    <div class="text-xs text-gray-600 mt-1">✅ Correct</div>
+                </div>
+                <div class="bg-dark-950 rounded-2xl py-4">
+                    <div class="text-2xl font-black text-emerald-400" id="e-wrong">0</div>
+                    <div class="text-xs text-gray-600 mt-1">❌ Wrong</div>
+                </div>
+                <div class="bg-dark-950 rounded-2xl py-4">
+                    <div class="text-2xl font-black text-emerald-400" id="e-streak">0</div>
+                    <div class="text-xs text-gray-600 mt-1">🔥 Best Streak</div>
+                </div>
+                <div class="bg-dark-950 rounded-2xl py-4">
+                    <div class="text-2xl font-black text-emerald-400" id="e-acc">0%</div>
+                    <div class="text-xs text-gray-600 mt-1">🎯 Accuracy</div>
+                </div>
+            </div>
+            <div class="flex gap-3 justify-center flex-wrap">
+                <button onclick="restart(false)"
+                    class="font-bangers tracking-wider text-lg bg-gradient-to-r from-emerald-500 to-teal-400 text-gray-950 px-8 py-3 rounded-full shadow-lg shadow-emerald-500/30 hover:scale-105 hover:shadow-emerald-500/50 transition-all">
+                    🔄 Same Countries
+                </button>
+                <button onclick="restart(true)"
+                    class="font-bangers tracking-wider text-lg bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-8 py-3 rounded-full shadow-lg shadow-blue-500/30 hover:scale-105 hover:shadow-blue-500/50 transition-all">
+                    🌍 New Countries!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── HEADER ─────────────────────────── -->
+    <header class="text-center pt-8 pb-2 px-4">
+        <h1 class="font-bangers grad-title text-5xl sm:text-6xl tracking-widest leading-none">🌍 COUNTRY SORT! 🌍</h1>
+        <p class="text-gray-600 text-sm mt-2">Discover the globe — a new country challenge every round!</p>
+    </header>
+
+    <!-- ── VS BANNER ─────────────────────── -->
+    <div class="flex justify-center items-center gap-3 px-4 py-3 flex-wrap">
+        <div id="tag-a" class="font-bangers text-xl tracking-wider px-5 py-2 rounded-full border-2 transition-all">—
+        </div>
+        <div class="font-bangers text-2xl text-gray-700">VS</div>
+        <div id="tag-b" class="font-bangers text-xl tracking-wider px-5 py-2 rounded-full border-2 transition-all">—
+        </div>
+    </div>
+
+    <!-- ── HIGH SCORE ─────────────────────── -->
+    <div class="flex justify-center px-4 pb-1">
+        <div
+            class="flex items-center gap-2 bg-dark-800 border border-dark-700 rounded-full px-5 py-2 text-sm font-bold">
+            <span class="text-lg">🏅</span>
+            <span class="text-gray-500 font-semibold text-xs">BEST</span>
+            <span class="text-amber-400 font-black text-base" id="hs-val">0</span>
+            <span id="new-rec-badge"
+                class="hidden bg-gradient-to-r from-green-600 to-teal-500 text-white font-bangers text-xs tracking-wider px-3 py-0.5 rounded-full animate-pulse2">
+                🌟 NEW!
+            </span>
+        </div>
+    </div>
+
+    <!-- ── SCORE BAR ──────────────────────── -->
+    <div class="flex justify-center gap-3 px-4 py-3 flex-wrap">
+        <div
+            class="flex items-center gap-2 bg-dark-800 border border-dark-700 rounded-full px-5 py-2 font-bold text-sm">
+            ⭐ <span class="text-gray-500 font-semibold text-xs">SCORE</span>
+            <span class="text-amber-400 font-black text-lg leading-none" id="score-val">0</span>
+        </div>
+        <div
+            class="flex items-center gap-2 bg-dark-800 border border-dark-700 rounded-full px-5 py-2 font-bold text-sm">
+            🔥 <span class="text-gray-500 font-semibold text-xs">STREAK</span>
+            <span class="text-orange-400 font-black text-lg leading-none" id="streak-val">0</span>
+        </div>
+        <div
+            class="flex items-center gap-2 bg-dark-800 border border-dark-700 rounded-full px-5 py-2 font-bold text-sm">
+            🎯 <span class="text-gray-500 font-semibold text-xs">LEFT</span>
+            <span class="text-emerald-400 font-black text-lg leading-none" id="rem-val">10</span>
+        </div>
+    </div>
+
+    <!-- ── PROGRESS BAR ───────────────────── -->
+    <div class="max-w-lg mx-auto px-5 pb-2">
+        <div class="bg-dark-700 rounded-full h-2 overflow-hidden">
+            <div id="prog-bar" class="h-full rounded-full w-0 transition-all duration-500"
+                style="background:linear-gradient(90deg,#34d399,#60a5fa,#f472b6)"></div>
+        </div>
+    </div>
+
+    <!-- ── GAME GRID ──────────────────────── -->
+    <div id="game" class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 max-w-5xl mx-auto px-3 pb-8">
+
+        <!-- Zone A -->
+        <div id="zone-a"
+            class="zone-glow border-2 border-dashed border-dark-700 rounded-3xl p-4 min-h-64 flex flex-col items-center gap-3 cursor-default"
+            ondragover="onOver(event)" ondragleave="onLeave(event)" ondrop="onDrop(event,'a')">
+            <div class="text-5xl" id="icon-a">?</div>
+            <div class="font-bangers text-2xl tracking-wider px-5 py-1.5 rounded-full" id="title-a">—</div>
+            <div class="flex flex-wrap gap-2 justify-center min-h-12 w-full" id="items-a"></div>
+        </div>
+
+        <!-- Center Bucket -->
+        <div class="flex flex-col items-center gap-3 min-w-[158px] order-first md:order-none">
+            <div class="font-bangers text-gray-600 tracking-widest text-center text-sm leading-tight">
+                🪣 HOME BUCKET<br />
+                <span class="text-dark-600 text-xs tracking-normal normal-case font-nunito">drag items to zones</span>
+            </div>
+            <div id="home-items" class="flex flex-col items-center gap-2.5 max-h-[460px] overflow-y-auto pr-1 w-full">
+            </div>
+        </div>
+
+        <!-- Zone B -->
+        <div id="zone-b"
+            class="zone-glow border-2 border-dashed border-dark-700 rounded-3xl p-4 min-h-64 flex flex-col items-center gap-3 cursor-default"
+            ondragover="onOver(event)" ondragleave="onLeave(event)" ondrop="onDrop(event,'b')">
+            <div class="text-5xl" id="icon-b">?</div>
+            <div class="font-bangers text-2xl tracking-wider px-5 py-1.5 rounded-full" id="title-b">—</div>
+            <div class="flex flex-wrap gap-2 justify-center min-h-12 w-full" id="items-b"></div>
+        </div>
+    </div>
+
+    <script>
+        // ════════════════════════════════════════════════════════════════
+        //  COUNTRY DATA
+        // ════════════════════════════════════════════════════════════════
+        const COUNTRIES = [
+            {
+                id: 'japan', name: 'JAPAN', icon: '🇯🇵',
+                color: '#ef4444', colorBg: 'rgba(239,68,68,.12)', borderRgb: '239,68,68',
+                praise: ['SUGOI! 🏯', 'KAWAII! 🌸', 'NANI?! 🎌'],
+                items: [
+                    { id: 'tokyo', emoji: '🗼', name: 'Tokyo Tower', sub: 'Capital city landmark' },
+                    { id: 'sushi', emoji: '🍣', name: 'Sushi', sub: 'Traditional Japanese dish' },
+                    { id: 'fuji', emoji: '🗻', name: 'Mt. Fuji', sub: 'Iconic volcano' },
+                    { id: 'sakura', emoji: '🌸', name: 'Sakura', sub: 'Cherry blossoms' },
+                    { id: 'yen', emoji: '💴', name: 'Yen', sub: 'Japanese currency' },
+                ]
+            },
+            {
+                id: 'france', name: 'FRANCE', icon: '🇫🇷',
+                color: '#3b82f6', colorBg: 'rgba(59,130,246,.12)', borderRgb: '59,130,246',
+                praise: ['MAGNIFIQUE! 🥐', 'MON DIEU! 🗼', 'PARFAIT! 🍷'],
+                items: [
+                    { id: 'eiffel', emoji: '🗼', name: 'Eiffel Tower', sub: 'Paris landmark' },
+                    { id: 'croissant', emoji: '🥐', name: 'Croissant', sub: 'French pastry' },
+                    { id: 'louvre', emoji: '🎨', name: 'The Louvre', sub: 'Famous art museum' },
+                    { id: 'baguette', emoji: '🥖', name: 'Baguette', sub: 'French bread' },
+                    { id: 'wine', emoji: '🍷', name: 'Wine', sub: 'World-renowned French wine' },
+                ]
+            },
+            {
+                id: 'india', name: 'INDIA', icon: '🇮🇳',
+                color: '#f97316', colorBg: 'rgba(249,115,22,.12)', borderRgb: '249,115,22',
+                praise: ['INCREDIBLE! 🕌', 'NAMASTE! 🙏', 'SHUBH! ✨'],
+                items: [
+                    { id: 'tajmahal', emoji: '🕌', name: 'Taj Mahal', sub: 'Wonder of the World' },
+                    { id: 'curry', emoji: '🍛', name: 'Curry', sub: 'Spiced Indian dish' },
+                    { id: 'ganges', emoji: '🏞️', name: 'River Ganges', sub: 'Sacred river' },
+                    { id: 'rupee', emoji: '💰', name: 'Rupee', sub: 'Indian currency' },
+                    { id: 'yoga', emoji: '🧘', name: 'Yoga', sub: 'Originated in India' },
+                ]
+            },
+            {
+                id: 'brazil', name: 'BRAZIL', icon: '🇧🇷',
+                color: '#22c55e', colorBg: 'rgba(34,197,94,.12)', borderRgb: '34,197,94',
+                praise: ['GOOOOL! ⚽', 'INCRÍVEL! 🌴', 'FESTEJA! 🎉'],
+                items: [
+                    { id: 'christ', emoji: '✝️', name: 'Christ the Redeemer', sub: 'Rio de Janeiro statue' },
+                    { id: 'soccer', emoji: '⚽', name: 'Football', sub: 'National sport' },
+                    { id: 'amazon', emoji: '🌿', name: 'Amazon Rainforest', sub: "World's largest rainforest" },
+                    { id: 'carnival', emoji: '🎭', name: 'Carnival', sub: 'Famous festival' },
+                    { id: 'acai', emoji: '🫐', name: 'Açaí', sub: 'Superfood berry' },
+                ]
+            },
+            {
+                id: 'egypt', name: 'EGYPT', icon: '🇪🇬',
+                color: '#f59e0b', colorBg: 'rgba(245,158,11,.12)', borderRgb: '245,158,11',
+                praise: ['MAFISH! 🏺', 'BY THE SPHINX! 🦁', 'ALLAHU AKBAR! 🌙'],
+                items: [
+                    { id: 'pyramid', emoji: '🏛️', name: 'Pyramids', sub: 'Ancient wonders' },
+                    { id: 'sphinx', emoji: '🦁', name: 'Great Sphinx', sub: 'Giza monument' },
+                    { id: 'nile', emoji: '🌊', name: 'River Nile', sub: "World's longest river" },
+                    { id: 'hieroglyph', emoji: '📜', name: 'Hieroglyphics', sub: 'Ancient Egyptian writing' },
+                    { id: 'camel', emoji: '🐪', name: 'Camel', sub: 'Desert transport' },
+                ]
+            },
+            {
+                id: 'usa', name: 'U.S.A.', icon: '🇺🇸',
+                color: '#60a5fa', colorBg: 'rgba(96,165,250,.12)', borderRgb: '96,165,250',
+                praise: ["FREEDOM! 🗽", 'STARS & STRIPES! ⭐', 'AWESOME! 🦅'],
+                items: [
+                    { id: 'statueofliberty', emoji: '🗽', name: 'Statue of Liberty', sub: 'New York harbor' },
+                    { id: 'grandcanyon', emoji: '🏜️', name: 'Grand Canyon', sub: 'Arizona landmark' },
+                    { id: 'hamburger', emoji: '🍔', name: 'Hamburger', sub: 'American classic' },
+                    { id: 'bald_eagle', emoji: '🦅', name: 'Bald Eagle', sub: 'National bird' },
+                    { id: 'dollar', emoji: '💵', name: 'Dollar', sub: 'US currency' },
+                ]
+            },
+            {
+                id: 'china', name: 'CHINA', icon: '🇨🇳',
+                color: '#f43f5e', colorBg: 'rgba(244,63,94,.12)', borderRgb: '244,63,94',
+                praise: ['WǑ ÀI NǏ! ❤️', 'GREAT WALL! 🐉', 'NǏ HǍO! 🥢'],
+                items: [
+                    { id: 'greatwall', emoji: '🧱', name: 'Great Wall', sub: 'Ancient defensive wall' },
+                    { id: 'panda', emoji: '🐼', name: 'Giant Panda', sub: 'National animal' },
+                    { id: 'dumplings', emoji: '🥟', name: 'Dumplings', sub: 'Jiaozi dish' },
+                    { id: 'dragon', emoji: '🐉', name: 'Dragon', sub: 'Cultural symbol' },
+                    { id: 'tea', emoji: '🍵', name: 'Green Tea', sub: 'Ancient Chinese tradition' },
+                ]
+            },
+            {
+                id: 'australia', name: 'AUSTRALIA', icon: '🇦🇺',
+                color: '#a78bfa', colorBg: 'rgba(167,139,250,.12)', borderRgb: '167,139,250',
+                praise: ["G'DAY MATE! 🦘", 'CRIKEY! 🐊', 'NO WORRIES! 🌞'],
+                items: [
+                    { id: 'operahouse', emoji: '🎶', name: 'Opera House', sub: 'Sydney landmark' },
+                    { id: 'kangaroo', emoji: '🦘', name: 'Kangaroo', sub: 'Iconic marsupial' },
+                    { id: 'ayers_rock', emoji: '🪨', name: 'Uluru', sub: 'Sacred sandstone monolith' },
+                    { id: 'koala', emoji: '🐨', name: 'Koala', sub: 'Beloved marsupial' },
+                    { id: 'vegemite', emoji: '🫙', name: 'Vegemite', sub: 'Australian spread' },
+                ]
+            },
+        ];
+
+        const WRONG_MSGS = ['WRONG COUNTRY! 😅', 'NOT QUITE! 🤔', 'TRY AGAIN! 💪', 'WHOOPS! 😬', 'OOPS! 😲'];
+        const HS_KEY = 'countrySortHSv1';
+
+        // ─── STATE ───────────────────────────────────────────────────────
+        let countryA, countryB;
+        let score = 0, streak = 0, bestStreak = 0, totalCorrect = 0, totalWrong = 0, remaining = 10;
+        let draggedId = null;
+        const placed = {};
+        let touchEl = null, touchClone = null;
+
+        function getHS() { return parseInt(localStorage.getItem(HS_KEY) || '0', 10); }
+        function setHS(v) { localStorage.setItem(HS_KEY, v); }
+
+        // ─── PICK COUNTRIES ──────────────────────────────────────────────
+        function pickCountries() {
+            const pool = [...COUNTRIES].sort(() => Math.random() - .5);
+            countryA = pool[0]; countryB = pool[1];
+        }
+
+        // ─── APPLY DYNAMIC STYLES ────────────────────────────────────────
+        function applyStyles() {
+            function styleZone(zoneId, iconId, titleId, country) {
+                const z = document.getElementById(zoneId);
+                z.style.borderColor = `rgba(${country.borderRgb},.4)`;
+                z.dataset.hoverBg = country.colorBg;
+                z.dataset.hoverBorder = country.color;
+                document.getElementById(iconId).textContent = country.icon;
+                const t = document.getElementById(titleId);
+                t.textContent = country.name;
+                t.style.color = country.color;
+                t.style.background = country.colorBg;
+            }
+            styleZone('zone-a', 'icon-a', 'title-a', countryA);
+            styleZone('zone-b', 'icon-b', 'title-b', countryB);
+
+            function styleTag(tagId, country) {
+                const t = document.getElementById(tagId);
+                t.textContent = `${country.icon} ${country.name}`;
+                t.style.color = country.color;
+                t.style.borderColor = `rgba(${country.borderRgb},.5)`;
+                t.style.background = country.colorBg;
+            }
+            styleTag('tag-a', countryA); styleTag('tag-b', countryB);
+            document.getElementById('prog-bar').style.background = `linear-gradient(90deg,${countryA.color},#fbbf24,${countryB.color})`;
+        }
+
+        // ─── INIT ────────────────────────────────────────────────────────
+        function initGame(forceNew = true) {
+            if (forceNew) pickCountries();
+            score = 0; streak = 0; bestStreak = 0; totalCorrect = 0; totalWrong = 0;
+            remaining = 10; draggedId = null;
+            Object.keys(placed).forEach(k => delete placed[k]);
+            ['items-a', 'items-b', 'home-items'].forEach(id => document.getElementById(id).innerHTML = '');
+            document.getElementById('new-rec-badge').style.display = 'none';
+            applyStyles(); updateUI();
+            document.getElementById('hs-val').textContent = getHS();
+
+            const all = [
+                ...countryA.items.map(c => ({ ...c, country: 'a' })),
+                ...countryB.items.map(c => ({ ...c, country: 'b' })),
+            ].sort(() => Math.random() - .5);
+            all.forEach(item => document.getElementById('home-items').appendChild(makeCard(item)));
+        }
+
+        // ─── MAKE CARD ───────────────────────────────────────────────────
+        function makeCard(item) {
+            const d = document.createElement('div');
+            d.id = 'card-' + item.id;
+            d.className = 'icard flex items-center gap-2.5 bg-dark-800 border-2 border-dark-700 rounded-2xl px-3.5 py-2.5 cursor-grab w-[152px] transition-all duration-200 hover:shadow-xl hover:border-dark-600';
+            d.draggable = true;
+            d.dataset.id = item.id;
+            d.dataset.country = item.country;
+            d.innerHTML = `
+    <span class="text-[1.7rem] flex-shrink-0 leading-none">${item.emoji}</span>
+    <div>
+      <div class="text-xs font-extrabold text-gray-200 leading-tight">${item.name}</div>
+      <div class="text-[.65rem] text-gray-600 font-semibold leading-tight">${item.sub}</div>
+    </div>`;
+            d.addEventListener('dragstart', e => { draggedId = item.id; setTimeout(() => d.classList.add('opacity-30', 'scale-110'), 0); e.dataTransfer.effectAllowed = 'move'; });
+            d.addEventListener('dragend', () => d.classList.remove('opacity-30', 'scale-110'));
+            d.addEventListener('touchstart', tStart, { passive: true });
+            d.addEventListener('touchmove', tMove, { passive: false });
+            d.addEventListener('touchend', tEnd, { passive: true });
+            return d;
+        }
+
+        // ─── TOUCH ───────────────────────────────────────────────────────
+        function tStart(e) {
+            touchEl = e.currentTarget; draggedId = touchEl.dataset.id;
+            const r = touchEl.getBoundingClientRect();
+            touchClone = touchEl.cloneNode(true);
+            touchClone.style.cssText = `position:fixed;top:${r.top}px;left:${r.left}px;width:${r.width}px;opacity:.85;pointer-events:none;z-index:9999;transform:scale(1.1) rotate(-2deg);transition:none;border-radius:1rem;`;
+            document.body.appendChild(touchClone);
+            touchEl.style.opacity = '.25';
+        }
+        function tMove(e) {
+            e.preventDefault(); if (!touchClone) return;
+            const t = e.touches[0];
+            touchClone.style.left = (t.clientX - touchClone.offsetWidth / 2) + 'px';
+            touchClone.style.top = (t.clientY - touchClone.offsetHeight / 2) + 'px';
+            touchClone.style.display = 'none';
+            const el = document.elementFromPoint(t.clientX, t.clientY);
+            touchClone.style.display = '';
+            document.querySelectorAll('.zone-glow').forEach(z => { z.classList.remove('drag-over'); z.style.background = ''; z.style.borderColor = `rgba(${(z.id === 'zone-a' ? countryA : countryB).borderRgb},.4)`; });
+            const zone = el?.closest('.zone-glow');
+            if (zone) { zone.classList.add('drag-over'); zone.style.background = zone.dataset.hoverBg || ''; zone.style.borderColor = zone.dataset.hoverBorder || ''; }
+        }
+        function tEnd(e) {
+            if (!touchClone) return;
+            const clone = touchClone; touchClone = null;
+            const t = e.changedTouches[0];
+            clone.style.display = 'none';
+            const el = document.elementFromPoint(t.clientX, t.clientY);
+            clone.remove();
+            if (touchEl) touchEl.style.opacity = '';
+            document.querySelectorAll('.zone-glow').forEach(z => { z.classList.remove('drag-over'); z.style.background = ''; z.style.borderColor = `rgba(${(z.id === 'zone-a' ? countryA : countryB).borderRgb},.4)`; });
+            const zone = el?.closest('.zone-glow');
+            if (zone) processSort(draggedId, zone.id === 'zone-a' ? 'a' : 'b', t.clientX, t.clientY);
+            draggedId = null; touchEl = null;
+        }
+
+        // ─── DRAG/DROP ───────────────────────────────────────────────────
+        function onOver(e) { e.preventDefault(); const z = e.currentTarget; z.classList.add('drag-over'); z.style.background = z.dataset.hoverBg || ''; z.style.borderColor = z.dataset.hoverBorder || ''; }
+        function onLeave(e) { const z = e.currentTarget; z.classList.remove('drag-over'); z.style.background = ''; const c = z.id === 'zone-a' ? countryA : countryB; z.style.borderColor = `rgba(${c.borderRgb},.4)`; }
+        function onDrop(e, zone) { e.preventDefault(); onLeave(e); if (!draggedId) return; processSort(draggedId, zone, e.clientX, e.clientY); draggedId = null; }
+
+        // ─── SORT LOGIC ──────────────────────────────────────────────────
+        function processSort(itemId, zone, px, py) {
+            if (placed[itemId]) return;
+            const card = document.getElementById('card-' + itemId);
+            if (!card) return;
+            const correct = card.dataset.country === zone;
+            const country = zone === 'a' ? countryA : countryB;
+
+            if (correct) {
+                placed[itemId] = true;
+                streak++; if (streak > bestStreak) bestStreak = streak;
+                const bonus = streak > 2 ? Math.floor(streak * .6) : 0;
+                const pts = 10 + bonus;
+                score += pts; totalCorrect++; remaining--;
+
+                card.className = 'icard flex items-center gap-2.5 border-2 rounded-2xl px-3.5 py-2.5 w-[152px] transition-all duration-300 cursor-default';
+                card.style.background = '#064e3b'; card.style.borderColor = '#10b981'; card.style.color = '#a7f3d0';
+                card.querySelector('div div:last-child').style.color = '#6ee7b7';
+                card.draggable = false;
+                card.style.animation = 'popIn .35s ease';
+                document.getElementById('items-' + zone).appendChild(card);
+
+                const praise = country.praise[Math.floor(Math.random() * country.praise.length)];
+                float(px, py, streak >= 3 ? `+${pts} 🔥 ${praise}` : `+${pts} ✅`, '#10b981');
+
+                if (score > getHS()) { setHS(score); document.getElementById('hs-val').textContent = score; document.getElementById('new-rec-badge').style.display = 'inline-flex'; }
+                updateUI();
+                if (remaining === 0) setTimeout(showEnd, 700);
+            } else {
+                streak = 0; totalWrong++;
+                card.style.animation = 'shake .42s ease';
+                setTimeout(() => { card.style.animation = ''; document.getElementById('home-items').appendChild(card); }, 440);
+                float(px, py, WRONG_MSGS[Math.floor(Math.random() * WRONG_MSGS.length)], '#ef4444');
+                updateUI();
+            }
+        }
+
+        // ─── UI UPDATE ───────────────────────────────────────────────────
+        function updateUI() {
+            document.getElementById('score-val').textContent = score;
+            document.getElementById('streak-val').textContent = streak;
+            document.getElementById('rem-val').textContent = remaining;
+            document.getElementById('prog-bar').style.width = ((10 - remaining) / 10 * 100) + '%';
+            const chip = document.getElementById('score-val').parentElement;
+            chip.style.transform = 'scale(1.14)'; setTimeout(() => chip.style.transform = '', 240);
+        }
+
+        // ─── FLOAT TEXT ──────────────────────────────────────────────────
+        function float(x, y, text, color) {
+            const el = document.createElement('div');
+            el.className = 'ftext'; el.textContent = text;
+            el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.color = color;
+            document.body.appendChild(el); setTimeout(() => el.remove(), 940);
+        }
+
+        // ─── END SCREEN ──────────────────────────────────────────────────
+        function showEnd() {
+            const hs = getHS(), acc = Math.round((totalCorrect / (totalCorrect + totalWrong) || 0) * 100);
+            const g = gradeResult(acc);
+            document.getElementById('e-trophy').textContent = g.trophy;
+            document.getElementById('e-title').textContent = g.title;
+            document.getElementById('e-score').textContent = score;
+            document.getElementById('e-grade').textContent = g.msg;
+            document.getElementById('e-correct').textContent = totalCorrect;
+            document.getElementById('e-wrong').textContent = totalWrong;
+            document.getElementById('e-streak').textContent = bestStreak;
+            document.getElementById('e-acc').textContent = acc + '%';
+            document.getElementById('e-hs').textContent = hs;
+            document.getElementById('e-new-rec').style.display = score >= hs ? 'block' : 'none';
+            document.getElementById('end').classList.remove('hidden');
+            document.getElementById('end').classList.add('flex');
+            launchConfetti();
+        }
+        function gradeResult(acc) {
+            if (acc === 100) return { trophy: '🏆', title: 'GLOBE MASTER!', msg: "Flawless! You're a geography genius! 🌍" };
+            if (acc >= 80) return { trophy: '🥇', title: 'WORLD EXPLORER!', msg: 'Outstanding country knowledge! ⭐' };
+            if (acc >= 60) return { trophy: '🥈', title: 'GREAT TRAVELER!', msg: 'Solid geography skills! Keep exploring! 💪' };
+            if (acc >= 40) return { trophy: '🥉', title: 'TOURIST LEVEL!', msg: 'Room to improve! Explore more! 🎯' };
+            return { trophy: '🎮', title: 'KEEP EXPLORING!', msg: 'Every traveler started somewhere! 😊' };
+        }
+        function restart(newCountry) {
+            document.getElementById('end').classList.add('hidden');
+            document.getElementById('end').classList.remove('flex');
+            stopConfetti(); initGame(newCountry);
+        }
+
+        // ─── CONFETTI ────────────────────────────────────────────────────
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        let pieces = [], frame = null;
+        function launchConfetti() {
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            const cols = [countryA.color, countryB.color, '#fbbf24', '#818cf8', '#10b981', '#ec4899'];
+            pieces = Array.from({ length: 190 }, () => ({
+                x: Math.random() * canvas.width, y: Math.random() * canvas.height - canvas.height,
+                w: Math.random() * 11 + 5, h: Math.random() * 5 + 3,
+                color: cols[Math.floor(Math.random() * cols.length)],
+                vx: (Math.random() - .5) * 3, vy: Math.random() * 4 + 2,
+                angle: Math.random() * 360, spin: (Math.random() - .5) * 6
+            }));
+            cLoop();
+        }
+        function cLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            pieces.forEach(p => {
+                ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.angle * Math.PI / 180);
+                ctx.fillStyle = p.color; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                ctx.restore();
+                p.x += p.vx; p.y += p.vy; p.angle += p.spin;
+                if (p.y > canvas.height) { p.y = -20; p.x = Math.random() * canvas.width; }
+            });
+            frame = requestAnimationFrame(cLoop);
+        }
+        function stopConfetti() {
+            if (frame) { cancelAnimationFrame(frame); frame = null; }
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // ─── START ───────────────────────────────────────────────────────
+        initGame(true);
+    </script>
+</body>
+
+</html>
